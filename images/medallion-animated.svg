@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="720" height="340" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker>
+    <!-- main flow path: sources -> bronze -> silver -> gold -->
+    <path id="flow" d="M 105 178 L 640 178"/>
+    <!-- bad row path: from silver down into quarantine -->
+    <path id="reject" d="M 105 178 L 420 178 L 420 262"/>
+    <style>
+      .layer { transform-box: fill-box; transform-origin: center; animation: pulse 6s ease-in-out infinite; }
+      .bronze { animation-delay: 0.9s; }
+      .silver { animation-delay: 2.4s; }
+      .gold   { animation-delay: 3.9s; }
+      @keyframes pulse {
+        0%, 12%, 100% { stroke-width: 2; }
+        6% { stroke-width: 5; }
+      }
+      .q { animation: qflash 6s ease-in-out infinite; animation-delay: 3.2s; }
+      @keyframes qflash { 0%, 14%, 100% { fill: #fff1f2; } 6% { fill: #fecdd3; } }
+    </style>
+  </defs>
+
+  <text x="360" y="30" text-anchor="middle" font-size="18" font-weight="600" fill="#1f2937">Medallion architecture: data flowing Bronze → Silver → Gold</text>
+
+  <!-- sources -->
+  <g font-size="12" fill="#1f2937">
+    <rect x="15" y="72" width="88" height="30" rx="6" fill="#f3f4f6" stroke="#9ca3af"/><text x="59" y="92" text-anchor="middle">POS CSV</text>
+    <rect x="15" y="115" width="88" height="30" rx="6" fill="#f3f4f6" stroke="#9ca3af"/><text x="59" y="135" text-anchor="middle">Web JSON</text>
+    <rect x="15" y="158" width="88" height="30" rx="6" fill="#f3f4f6" stroke="#9ca3af"/><text x="59" y="178" text-anchor="middle">CRM</text>
+  </g>
+
+  <!-- connectors -->
+  <g stroke="#d1d5db" stroke-width="2" stroke-dasharray="5 5">
+    <line x1="105" y1="178" x2="150" y2="178"/>
+    <line x1="300" y1="178" x2="345" y2="178"/>
+    <line x1="495" y1="178" x2="540" y2="178"/>
+    <line x1="420" y1="205" x2="420" y2="245"/>
+  </g>
+
+  <!-- layers -->
+  <rect class="layer bronze" x="150" y="60" width="150" height="145" rx="10" fill="#fdf3e7" stroke="#c2793a" stroke-width="2"/>
+  <text x="225" y="88" text-anchor="middle" font-size="16" font-weight="700" fill="#8a4a16">Bronze</text>
+  <g font-size="12" fill="#4b5563" text-anchor="middle"><text x="225" y="112">raw, as received</text><text x="225" y="130">append-only</text><text x="225" y="148">+ _ingested_at</text></g>
+
+  <rect class="layer silver" x="345" y="60" width="150" height="145" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+  <text x="420" y="88" text-anchor="middle" font-size="16" font-weight="700" fill="#334155">Silver</text>
+  <g font-size="12" fill="#4b5563" text-anchor="middle"><text x="420" y="112">cleaned, typed</text><text x="420" y="130">deduplicated</text><text x="420" y="148">MERGE on order_id</text></g>
+
+  <rect class="layer gold" x="540" y="60" width="150" height="145" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+  <text x="615" y="88" text-anchor="middle" font-size="16" font-weight="700" fill="#854d0e">Gold</text>
+  <g font-size="12" fill="#4b5563" text-anchor="middle"><text x="615" y="112">aggregated</text><text x="615" y="130">daily_sales</text><text x="615" y="148">→ dashboard</text></g>
+
+  <!-- quarantine -->
+  <rect class="q" x="345" y="245" width="150" height="50" rx="8" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
+  <text x="420" y="267" text-anchor="middle" font-size="13" font-weight="600" fill="#be123c">Quarantine</text>
+  <text x="420" y="284" text-anchor="middle" font-size="11" fill="#9f1239">bad rows, kept for review</text>
+
+  <!-- good rows: travel the whole way, get "cleaner" (color change) -->
+  <g>
+    <circle r="7" fill="#c2793a">
+      <animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#flow"/></animateMotion>
+      <animate attributeName="fill" dur="6s" repeatCount="indefinite" values="#c2793a;#c2793a;#64748b;#ca8a04;#ca8a04" keyTimes="0;0.4;0.55;0.85;1"/>
+    </circle>
+    <circle r="7" fill="#c2793a">
+      <animateMotion dur="6s" begin="2s" repeatCount="indefinite" calcMode="linear"><mpath href="#flow"/></animateMotion>
+      <animate attributeName="fill" dur="6s" begin="2s" repeatCount="indefinite" values="#c2793a;#c2793a;#64748b;#ca8a04;#ca8a04" keyTimes="0;0.4;0.55;0.85;1"/>
+    </circle>
+    <circle r="7" fill="#c2793a">
+      <animateMotion dur="6s" begin="4s" repeatCount="indefinite" calcMode="linear"><mpath href="#flow"/></animateMotion>
+      <animate attributeName="fill" dur="6s" begin="4s" repeatCount="indefinite" values="#c2793a;#c2793a;#64748b;#ca8a04;#ca8a04" keyTimes="0;0.4;0.55;0.85;1"/>
+    </circle>
+    <!-- bad row: diverted into quarantine at Silver -->
+    <rect width="12" height="12" x="-6" y="-6" fill="#f43f5e">
+      <animateMotion dur="6s" begin="1s" repeatCount="indefinite" calcMode="linear"><mpath href="#reject"/></animateMotion>
+    </rect>
+  </g>
+
+  <!-- legend -->
+  <g font-size="12" fill="#4b5563">
+    <circle cx="560" cy="262" r="6" fill="#c2793a"/><text x="574" y="266">good row</text>
+    <rect x="554" y="277" width="12" height="12" fill="#f43f5e"/><text x="574" y="288">bad row (no order_id)</text>
+  </g>
+  <text x="360" y="325" text-anchor="middle" font-size="12" fill="#6b7280">Each layer can be rebuilt from the one before it.</text>
+</svg>

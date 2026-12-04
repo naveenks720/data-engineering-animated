@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try it: Medallion Architecture</title>
+<style>
+  :root {
+    --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --bg: #fafaf9;
+    --bronze: #c2793a; --bronze-bg: #fdf3e7;
+    --silver: #64748b; --silver-bg: #f1f5f9;
+    --gold: #ca8a04;   --gold-bg: #fefce8;
+    --ok: #059669; --ok-bg: #ecfdf5; --bad: #e11d48; --bad-bg: #fff1f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
+  .eyebrow { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .lead { color: #374151; margin: 0 0 24px; max-width: 680px; line-height: 1.5; }
+
+  .pool { background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 14px; min-height: 76px;
+          display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  .pool:empty::before { content: "All cards placed. Press Check answers."; color: var(--muted); font-size: 14px; align-self: center; }
+
+  .zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .zones { grid-template-columns: 1fr; } }
+  .zone { border: 2px solid; border-radius: 12px; padding: 12px; min-height: 230px; transition: box-shadow .15s, transform .15s; }
+  .zone h2 { font-size: 17px; margin: 0 0 2px; }
+  .zone p { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+  .zone .drop { display: flex; flex-direction: column; gap: 8px; min-height: 140px; }
+  .zone.bronze { border-color: var(--bronze); background: var(--bronze-bg); } .zone.bronze h2 { color: #8a4a16; }
+  .zone.silver { border-color: var(--silver); background: var(--silver-bg); } .zone.silver h2 { color: #334155; }
+  .zone.gold   { border-color: var(--gold);   background: var(--gold-bg); }   .zone.gold h2   { color: #854d0e; }
+  .zone.over { box-shadow: 0 0 0 4px rgba(99,102,241,.25); transform: translateY(-2px); }
+  .zone.target { cursor: pointer; box-shadow: 0 0 0 3px rgba(99,102,241,.35); }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 14px;
+          cursor: grab; user-select: none; box-shadow: 0 1px 2px rgba(0,0,0,.06); transition: transform .12s, box-shadow .12s, background .2s; touch-action: none; }
+  .card:hover { box-shadow: 0 3px 8px rgba(0,0,0,.1); }
+  .card.dragging { opacity: .5; }
+  .card.selected { outline: 3px solid #6366f1; outline-offset: 1px; }
+  .card.ok  { background: var(--ok-bg);  border-color: var(--ok); }
+  .card.bad { background: var(--bad-bg); border-color: var(--bad); animation: shake .35s; }
+  .card .why { display: none; margin-top: 6px; font-size: 12.5px; color: #374151; line-height: 1.4; }
+  .card.ok .why, .card.bad .why { display: block; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 15px; border-radius: 8px; padding: 9px 16px; cursor: pointer; border: 1px solid #c7d2fe; background: #fff; color: #3730a3; }
+  button.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .score { font-weight: 600; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
+  footer a { color: #4f46e5; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Chapter 1 · Try it</p>
+  <h1>Which layer does it belong in?</h1>
+  <p class="lead">Drag each card into <strong>Bronze</strong>, <strong>Silver</strong> or <strong>Gold</strong>, then press <strong>Check answers</strong>. On a phone, tap a card and then tap a layer.</p>
+
+  <div class="pool" id="pool" aria-label="Cards to place"></div>
+
+  <div class="zones">
+    <section class="zone bronze" data-layer="bronze"><h2>🥉 Bronze</h2><p>Raw, as received</p><div class="drop"></div></section>
+    <section class="zone silver" data-layer="silver"><h2>🥈 Silver</h2><p>Cleaned and trusted</p><div class="drop"></div></section>
+    <section class="zone gold"   data-layer="gold"><h2>🥇 Gold</h2><p>Business-ready</p><div class="drop"></div></section>
+  </div>
+
+  <div class="bar">
+    <button class="primary" id="check" disabled>Check answers</button>
+    <button id="reset">Start over</button>
+    <span class="score" id="score" role="status"></span>
+  </div>
+  <p class="hint">Tip: wrong answers stay where they are, so you can move them and check again.</p>
+
+  <footer>Part of <a href="https://github.com/naveenks720/data-engineering-animated">Data Engineering Animated</a> · Chapter 1: Medallion Architecture</footer>
+</main>
+
+<script>
+const CARDS = [
+  { text: "POS CSV files exactly as each store sent them", layer: "bronze",
+    why: "Bronze keeps raw data untouched, so you can always reprocess it." },
+  { text: "Web order events with _ingested_at and _source_file added", layer: "bronze",
+    why: "Adding load metadata is fine in Bronze. Changing the data itself is not." },
+  { text: "A row with a broken date, kept as-is", layer: "bronze",
+    why: "Bronze never drops rows. Bad rows get handled (or quarantined) on the way to Silver." },
+  { text: "Orders deduplicated by order_id", layer: "silver",
+    why: "Deduplication makes one row = one real order. That's Silver's job." },
+  { text: "amount cast to DECIMAL and timestamps parsed", layer: "silver",
+    why: "Fixing types happens once in Silver, so every team gets the same clean data." },
+  { text: "Orders joined with the cleaned store list", layer: "silver",
+    why: "Joining reference data to build trusted entities is Silver work." },
+  { text: "Daily revenue per store for the sales dashboard", layer: "gold",
+    why: "Aggregated and built for one use case: classic Gold." },
+  { text: "Top 10 products per region for the marketing team", layer: "gold",
+    why: "A business-ready answer to one team's question belongs in Gold." },
+];
+
+const pool = document.getElementById("pool");
+const zones = [...document.querySelectorAll(".zone")];
+const checkBtn = document.getElementById("check");
+const score = document.getElementById("score");
+let selected = null;
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function makeCard(c, i) {
+  const el = document.createElement("div");
+  el.className = "card"; el.tabIndex = 0;
+  el.dataset.layer = c.layer; el.id = "card-" + i;
+  el.innerHTML = `<div>${c.text}</div><div class="why">${c.why}</div>`;
+  el.addEventListener("pointerdown", e => startPointer(e, el));
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(el); } });
+  return el;
+}
+
+// Pointer-based drag: works the same for mouse, touch and pen.
+let drag = null;
+function startPointer(e, el) {
+  if (e.button !== undefined && e.button !== 0) return;
+  if (drag) finishDrag();                       // clean up any drag that never ended
+  e.preventDefault();
+  drag = { el, startX: e.clientX, startY: e.clientY, ghost: null, moved: false, over: null };
+  try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  window.addEventListener("pointermove", movePointer);
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", cancelPointer);
+}
+function targetAt(x, y) {
+  const hit = document.elementFromPoint(x, y);
+  return hit && (hit.closest(".zone") || hit.closest("#pool"));
+}
+function movePointer(e) {
+  if (!drag) return;
+  const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  if (!drag.moved) {
+    drag.moved = true; clearSelection();
+    const r = drag.el.getBoundingClientRect();
+    const g = drag.el.cloneNode(true);
+    Object.assign(g.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px",
+      margin: 0, pointerEvents: "none", zIndex: 10, transform: "rotate(2deg)", boxShadow: "0 10px 24px rgba(0,0,0,.18)" });
+    document.body.appendChild(g);
+    drag.ghost = g; drag.offX = drag.startX - r.left; drag.offY = drag.startY - r.top;
+    drag.el.classList.add("dragging");
+  }
+  drag.ghost.style.left = (e.clientX - drag.offX) + "px";
+  drag.ghost.style.top = (e.clientY - drag.offY) + "px";
+  const t = targetAt(e.clientX, e.clientY);
+  if (t !== drag.over) {
+    if (drag.over) drag.over.classList.remove("over");
+    if (t && t.classList.contains("zone")) t.classList.add("over");
+    drag.over = t;
+  }
+}
+function endPointer(e) {
+  if (!drag) return;
+  const { el, moved, over } = drag;
+  finishDrag();
+  if (!moved) { select(el); return; }          // a tap/click, not a drag
+  if (over && over.classList.contains("zone")) place(el, over);
+  else if (over && over.id === "pool") { el.classList.remove("ok", "bad"); pool.appendChild(el); update(); }
+}
+function cancelPointer() { if (drag) finishDrag(); }
+function finishDrag() {
+  window.removeEventListener("pointermove", movePointer);
+  window.removeEventListener("pointerup", endPointer);
+  window.removeEventListener("pointercancel", cancelPointer);
+  drag.el.classList.remove("dragging");
+  if (drag.over) drag.over.classList.remove("over");
+  if (drag.ghost) drag.ghost.remove();
+  drag = null;
+}
+
+function select(el) {
+  if (selected === el) { clearSelection(); return; }
+  clearSelection();
+  selected = el; el.classList.add("selected");
+  zones.forEach(z => z.classList.add("target"));
+}
+function clearSelection() {
+  if (selected) selected.classList.remove("selected");
+  selected = null; zones.forEach(z => z.classList.remove("target"));
+}
+
+function place(el, zone) {
+  el.classList.remove("ok", "bad");
+  zone.querySelector(".drop").appendChild(el);
+  score.textContent = "";
+  update();
+}
+
+// Tap mode: tap a card, then tap a layer.
+zones.forEach(zone => {
+  zone.addEventListener("click", e => {
+    if (selected && !e.target.closest(".card")) { place(selected, zone); clearSelection(); }
+  });
+});
+
+function update() { checkBtn.disabled = pool.children.length > 0; }
+
+checkBtn.addEventListener("click", () => {
+  let right = 0;
+  zones.forEach(zone => zone.querySelectorAll(".card").forEach(card => {
+    const ok = card.dataset.layer === zone.dataset.layer;
+    card.classList.remove("ok", "bad"); void card.offsetWidth; // restart shake
+    card.classList.add(ok ? "ok" : "bad");
+    if (ok) right++;
+  }));
+  score.textContent = right === CARDS.length
+    ? `🎉 ${right} / ${CARDS.length}: perfect! You've got the medallion layers.`
+    : `${right} / ${CARDS.length} correct. Read the red cards, move them, and check again.`;
+});
+
+function reset() {
+  clearSelection(); score.textContent = "";
+  pool.innerHTML = ""; zones.forEach(z => z.querySelector(".drop").innerHTML = "");
+  shuffle(CARDS.map((c, i) => makeCard(c, i))).forEach(el => pool.appendChild(el));
+  update();
+}
+document.getElementById("reset").addEventListener("click", reset);
+reset();
+</script>
+</body>
+</html>
